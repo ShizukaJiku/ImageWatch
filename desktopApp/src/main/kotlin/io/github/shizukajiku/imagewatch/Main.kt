@@ -46,6 +46,7 @@ import io.github.shizukajiku.imagewatch.infrastructure.remote.ReloadableImageSou
 import io.github.shizukajiku.imagewatch.infrastructure.remote.SimulatedImageSource
 import io.github.shizukajiku.imagewatch.infrastructure.remote.TeamsNotificationPort
 import io.github.shizukajiku.imagewatch.infrastructure.remote.TeamsWebhookClient
+import io.github.shizukajiku.imagewatch.infrastructure.remote.azdFlowToken
 import io.github.shizukajiku.imagewatch.infrastructure.update.DownloadResult
 import io.github.shizukajiku.imagewatch.infrastructure.update.InstallKind
 import io.github.shizukajiku.imagewatch.infrastructure.update.MsiUpdateInstaller
@@ -206,7 +207,7 @@ private class Wiring {
         ignoreSslErrors = false,
         extraTrustedCaFile = extraTrustedCaFile(),
     )
-    val teamsClient = TeamsWebhookClient(teamsHttpClient)
+    val teamsClient = TeamsWebhookClient(teamsHttpClient, ::azdFlowToken)
 
     /** `~/.notifier/updates` — misma raíz por usuario que `config.json`. */
     private val updatesDir: Path =

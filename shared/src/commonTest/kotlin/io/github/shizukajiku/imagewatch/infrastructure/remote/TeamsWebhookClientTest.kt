@@ -71,7 +71,22 @@ internal class TeamsWebhookClientTest {
         assertTrue(!llamado, "No debe llegar a llamar al motor HTTP")
     }
 
-    private fun client(engine: MockEngine) = TeamsWebhookClient(HttpClient(engine))
+    @Test
+    fun `el token solo va a un host de Microsoft y sin firma en la URL`() = runTest {
+        val cabeceras = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            cabeceras += request.headers["Authorization"]
+            respond("", HttpStatusCode.OK)
+        }
+
+        client(engine).sendTest(WEBHOOK_URL)
+        client(engine).sendTest("$WEBHOOK_URL?sig=abc")
+        client(engine).sendTest("https://ajeno.ejemplo/workflow")
+
+        assertEquals(listOf("Bearer token-de-prueba", null, null), cabeceras)
+    }
+
+    private fun client(engine: MockEngine) = TeamsWebhookClient(HttpClient(engine)) { "token-de-prueba" }
 
     private fun bodyOf(request: HttpRequestData): String = (request.body as TextContent).text
 }

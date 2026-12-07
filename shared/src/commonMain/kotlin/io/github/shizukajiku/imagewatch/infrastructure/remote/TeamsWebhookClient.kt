@@ -1,9 +1,11 @@
 package io.github.shizukajiku.imagewatch.infrastructure.remote
 
 import io.ktor.client.HttpClient
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonObject
@@ -29,7 +31,7 @@ data class TeamsVersionUpdate(val name: String, val version: String)
  * sale de aquí -lo decide el paso «Publicar tarjeta» del flujo, no el payload que mandamos-; lo
  * único que gobierna este cliente es el contenido de la tarjeta misma.
  */
-class TeamsWebhookClient(private val client: HttpClient) {
+class TeamsWebhookClient(private val client: HttpClient, private val accessToken: suspend () -> String) {
 
     suspend fun sendUpdates(webhookUrl: String, updates: List<TeamsVersionUpdate>): Result<Unit> =
         send(webhookUrl, updatesCard(updates))
@@ -39,7 +41,9 @@ class TeamsWebhookClient(private val client: HttpClient) {
 
     private suspend fun send(webhookUrl: String, card: JsonObject): Result<Unit> = runCatching {
         require(isValidWebhookUrl(webhookUrl)) { "La URL del webhook debe empezar por https://" }
+        val token = if (needsToken(webhookUrl)) accessToken() else null
         val response = client.post(webhookUrl) {
+            token?.let { bearerAuth(it) }
             contentType(ContentType.Application.Json)
             setBody(card.toString())
         }
@@ -154,5 +158,12 @@ class TeamsWebhookClient(private val client: HttpClient) {
 
     private companion object {
         private fun isValidWebhookUrl(url: String): Boolean = url.startsWith("https://", ignoreCase = true)
+
+        // Sin `sig` el flujo exige un token de Entra ID. Solo hosts de Microsoft: el token no puede
+        // acabar en un servidor ajeno.
+        private fun needsToken(url: String): Boolean = Url(url).let { parsed ->
+            parsed.parameters["sig"] == null &&
+                (parsed.host.endsWith(".api.powerplatform.com") || parsed.host.endsWith(".logic.azure.com"))
+        }
     }
 }
