@@ -144,7 +144,7 @@ private fun port(
     store: TeamsNotifiedStore = FakeTeamsNotifiedStore(),
     config: () -> AppConfig,
 ): TeamsNotificationPort = TeamsNotificationPort(
-    TeamsWebhookClient(HttpClient(engine)),
+    TeamsWebhookClient(HttpClient(engine)) { "token-de-prueba" },
     store,
     FakeSilencedImageStore(silenced),
     scope,

@@ -240,6 +240,10 @@ El webhook es el de un flujo de **Workflows para Teams** (Power Automate), no el
 3. Pega esa URL en Ajustes → tarjeta **Teams**, activa el interruptor y pulsa **Probar webhook**
    para confirmar que llega antes de dejarlo funcionando solo.
 
+Si la URL no trae `sig=` (el flujo está en **«Any user in my tenant»**), ImageWatch pide un token
+de Entra ID a [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
+en cada envío. Hace falta tener `azd` instalado y haber ejecutado `azd auth login` una vez.
+
 La URL vive en `config.json` igual que el resto de Ajustes; también se puede sembrar con
 `TEAMS_ENABLED`/`TEAMS_WEBHOOK_URL` en el primer arranque (ver [Configuración](#configuración)).
 
